@@ -38,6 +38,7 @@ namespace Schale.Data.GameModel
         public bool IsFavorite { get; set; } = false;
         public List<long> EquipmentServerIds { get; set; } = [.. Enumerable.Repeat(0L, 3)];
         public Dictionary<int, int> PotentialStats { get; set; } = new() { { 1, 0 }, { 2, 0 }, { 3, 0 } };
+        public Dictionary<EngraveTreeType, int> EngraveFlagByTreeType { get; set; } = new();
         public Dictionary<int, long> EquipmentSlotAndDBIds { get; set; } = [];
 
         public CharacterDBServer() { }

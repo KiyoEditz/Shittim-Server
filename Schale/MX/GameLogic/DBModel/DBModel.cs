@@ -89,6 +89,7 @@ namespace Schale.MX.GameLogic.DBModel
     {
         public long AccountId { get; set; }
         public long EmblemUniqueId { get; set; }
+        public long StudentFrameUniqueId { get; set; }
     }
 
     public class AccountBanByNexonDB
@@ -548,6 +549,8 @@ namespace Schale.MX.GameLogic.DBModel
         public bool IsFavorite { get; set; }
         public List<long>? EquipmentServerIds { get; set; }
         public Dictionary<int, int>? PotentialStats { get; set; }
+        [OmitWhenEmpty]
+        public Dictionary<EngraveTreeType, int>? EngraveFlagByTreeType { get; set; }
         // Server-side slot bookkeeping; official never sends it (verified across 59 characters with equipment) - the client reads EquipmentServerIds instead.
         [Newtonsoft.Json.JsonIgnore]
         public Dictionary<int, long>? EquipmentSlotAndDBIds { get; set; }
@@ -1122,6 +1125,15 @@ namespace Schale.MX.GameLogic.DBModel
     public class EmblemDB : ParcelBase
     {
         public override ParcelType Type { get => ParcelType.Emblem; }
+
+        public long UniqueId { get; set; }
+        public DateTime ReceiveDate { get; set; }
+        public override IEnumerable<ParcelInfo>? ParcelInfos { get; }
+    }
+
+    public class StudentFrameDB : ParcelBase
+    {
+        public override ParcelType Type { get => ParcelType.StudentFrame; }
 
         public long UniqueId { get; set; }
         public DateTime ReceiveDate { get; set; }

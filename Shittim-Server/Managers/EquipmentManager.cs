@@ -86,8 +86,8 @@ namespace Shittim_Server.Managers
         public async Task<(EquipmentDBServer, ConsumeResultDB)> EquipmentLevelUp(
             SchaleDataContext context, AccountDBServer account, EquipmentItemLevelUpRequest req)
         {
-            var consumeResultData = await consumeHandler.BuildConsumeResult(context, account, req.ConsumeRequestDB);
-            var targetEquipment = context.Equipments.FirstOrDefault(x => x.ServerId == req.TargetServerId)
+            var consumeResultData = await consumeHandler.BuildConsumeResult(context, account, req.ConsumeRequestDB ?? new());
+            var targetEquipment = context.Equipments.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetServerId)
                 ?? throw new WebAPIException(WebAPIErrorCode.EquipmentNotFound);
             var currentEquipmentExcel = equipmentExcels.FirstOrDefault(x => x.Id == targetEquipment.UniqueId)
                 ?? throw new WebAPIException(WebAPIErrorCode.DataEntityNotFound);
@@ -107,8 +107,9 @@ namespace Shittim_Server.Managers
             var currency = context.GetAccountCurrencies(account.ServerId).FirstOrDefault();
             if (currency != null && consumeResultData.AccumulatedExp > 0)
             {
-                var goldCost = Math.Min(consumeResultData.AccumulatedExp, currency.CurrencyDict[CurrencyTypes.Gold]);
-                currency.CurrencyDict[CurrencyTypes.Gold] -= goldCost;
+                var currentGold = currency.CurrencyDict.GetValueOrDefault(CurrencyTypes.Gold, 0);
+                var goldCost = Math.Min(consumeResultData.AccumulatedExp, currentGold);
+                currency.CurrencyDict[CurrencyTypes.Gold] = currentGold - goldCost;
                 currency.UpdateTimeDict[CurrencyTypes.Gold] = account.GameSettings.ServerDateTime();
             }
 
@@ -121,7 +122,7 @@ namespace Shittim_Server.Managers
             SchaleDataContext context, AccountDBServer account, EquipmentItemTierUpRequest req)
         {
             List<ParcelResult> parcelResults = [];
-            var targetEquipment = context.Equipments.FirstOrDefault(x => x.ServerId == req.TargetEquipmentServerId)
+            var targetEquipment = context.Equipments.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetEquipmentServerId)
                 ?? throw new WebAPIException(WebAPIErrorCode.EquipmentNotFound);
             var currentEquipmentExcel = equipmentExcels.FirstOrDefault(x => x.Id == targetEquipment.UniqueId)
                 ?? throw new WebAPIException(WebAPIErrorCode.DataEntityNotFound);
@@ -138,6 +139,8 @@ namespace Shittim_Server.Managers
             // Official's tier-up carries ConsumeResultDB alongside ParcelResultDB - without it the client keeps showing the spent ingredients until the next full list. The resolver's post-consume stacks are exactly the "remaining counts" official reports.
             var consumeResult = new ConsumeResultDB
             {
+                RemovedEquipmentServerIds = (parcelResolver.ParcelResult.RemovedEquipmentIds ?? []).ToList(),
+                RemovedItemServerIds = (parcelResolver.ParcelResult.RemovedItemIds ?? []).ToList(),
                 UsedEquipmentServerIdAndRemainingCounts = (parcelResolver.ParcelResult.EquipmentDBs ?? [])
                     .ToDictionary(x => x.Key, x => x.Value.StackCount),
                 UsedItemServerIdAndRemainingCounts = (parcelResolver.ParcelResult.ItemDBs ?? [])
@@ -151,16 +154,17 @@ namespace Shittim_Server.Managers
             SchaleDataContext context, AccountDBServer account, EquipmentBatchGrowthRequest req)
         {
             List<EquipmentDBServer> equipmentDBs = [];
-            GearDBServer gearDB = null;
+            GearDBServer? gearDB = null;
             ConsumeResultDB consumeResultDB = new ConsumeResultDatas().ConsumeResult;
             ParcelResultDB parcelResultDB = new();
+            long totalAccumulatedExp = 0;
 
             List<ParcelResult> parcelResults = [];
             if (req.EquipmentBatchGrowthRequestDBs != null && req.EquipmentBatchGrowthRequestDBs.Count != 0)
             {
                 foreach (var batchGrowthDB in req.EquipmentBatchGrowthRequestDBs)
                 {
-                    var targetEquipment = context.Equipments.FirstOrDefault(x => x.ServerId == batchGrowthDB.TargetServerId)
+                    var targetEquipment = context.Equipments.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == batchGrowthDB.TargetServerId)
                         ?? throw new WebAPIException(WebAPIErrorCode.EquipmentNotFound);
                     var currentEquipmentExcel = equipmentExcels.FirstOrDefault(x => x.Id == targetEquipment.UniqueId)
                         ?? throw new WebAPIException(WebAPIErrorCode.DataEntityNotFound);
@@ -182,6 +186,7 @@ namespace Shittim_Server.Managers
                     targetEquipment.Tier = finalTier;
 
                     var consumeResultData = await consumeHandler.BuildConsumeResult(context, account, batchGrowthDB.ConsumeRequestDBs ?? [], consumeResultDB, parcelResultDB);
+                    totalAccumulatedExp += consumeResultData.AccumulatedExp;
                     var (resultLevel, resultExp) = MathService.CalculateLevelExpWithoutReset(targetEquipment.Level, targetEquipment.Exp, consumeResultData.AccumulatedExp, equipmentExpLevelDatas);
                     var (finalLevel, finalExp) = EquipmentService.CalculateEquipmentExpLevel(newEquipmentExcel, equipmentLevelExcel, resultLevel, resultExp);
 
@@ -198,9 +203,9 @@ namespace Shittim_Server.Managers
 
             if (req.GearTierUpRequestDB != null)
             {
-                var targetGear = context.Gears.FirstOrDefault(x => x.ServerId == req.GearTierUpRequestDB.TargetServerId)
+                var targetGear = context.Gears.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.GearTierUpRequestDB.TargetServerId)
                     ?? throw new WebAPIException(WebAPIErrorCode.CharacterGearNotFound);
-                var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == targetGear.BoundCharacterServerId)
+                var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == targetGear.BoundCharacterServerId)
                     ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
                 var characterGears = characterGearExcels.GetCharacterGearExcelByCharacterId(targetCharacter.UniqueId);
                 var characterGear = characterGears.FirstOrDefault(x => x.Tier == targetGear.Tier + 1)
@@ -214,8 +219,45 @@ namespace Shittim_Server.Managers
                 gearDB = targetGear;
             }
 
+            if (totalAccumulatedExp > 0)
+            {
+                var currency = context.GetAccountCurrencies(account.ServerId).FirstOrDefault();
+                if (currency != null)
+                {
+                    var currentGold = currency.CurrencyDict.GetValueOrDefault(CurrencyTypes.Gold, 0);
+                    var goldCost = Math.Min(totalAccumulatedExp, currentGold);
+                    if (goldCost > 0)
+                    {
+                        parcelResults.Add(new ParcelResult(ParcelType.Currency, (long)CurrencyTypes.Gold, goldCost));
+                    }
+                }
+            }
+
             var parcelResolver = await parcelHandler.BuildParcel(context, account, parcelResults, parcelResultDB, true);
             await context.SaveChangesAsync();
+
+            foreach (var removedEquipId in parcelResolver.ParcelResult.RemovedEquipmentIds ?? [])
+            {
+                consumeResultDB.UsedEquipmentServerIdAndRemainingCounts.Remove(removedEquipId);
+                if (!consumeResultDB.RemovedEquipmentServerIds.Contains(removedEquipId))
+                    consumeResultDB.RemovedEquipmentServerIds.Add(removedEquipId);
+            }
+            foreach (var (equipServerId, equip) in parcelResolver.ParcelResult.EquipmentDBs ?? [])
+            {
+                if (!consumeResultDB.RemovedEquipmentServerIds.Contains(equipServerId))
+                    consumeResultDB.UsedEquipmentServerIdAndRemainingCounts[equipServerId] = equip.StackCount;
+            }
+            foreach (var removedItemId in parcelResolver.ParcelResult.RemovedItemIds ?? [])
+            {
+                consumeResultDB.UsedItemServerIdAndRemainingCounts.Remove(removedItemId);
+                if (!consumeResultDB.RemovedItemServerIds.Contains(removedItemId))
+                    consumeResultDB.RemovedItemServerIds.Add(removedItemId);
+            }
+            foreach (var (itemServerId, item) in parcelResolver.ParcelResult.ItemDBs ?? [])
+            {
+                if (!consumeResultDB.RemovedItemServerIds.Contains(itemServerId))
+                    consumeResultDB.UsedItemServerIdAndRemainingCounts[itemServerId] = item.StackCount;
+            }
 
             return (equipmentDBs, gearDB, consumeResultDB, parcelResultDB);
         }

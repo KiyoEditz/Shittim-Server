@@ -79,7 +79,8 @@ namespace Shittim_Server.Managers
             SchaleDataContext context, AccountDBServer account, CharacterSkillLevelUpdateRequest req)
         {
             List<ParcelResult> parcelResultList = [];
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterDBId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterDBId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
             var characterSkillList = characterSkillListExcels.GetCharacterSkillListByCharacterId(targetCharacter.UniqueId);
             var (previousLevel, skillName) = CharacterService.IdentifyAndUpdateSkill(targetCharacter, req.Level, req.SkillSlot, characterSkillList);
             var characterSkillExcel = skillExcels.GetSkillExcelByGroupId(skillName).ToList();
@@ -95,10 +96,11 @@ namespace Shittim_Server.Managers
         public async Task<(CharacterDBServer, ParcelResultDB)> CharacterBatchUpdateSkillLevel(
             SchaleDataContext context, AccountDBServer account, CharacterBatchSkillLevelUpdateRequest req)
         {
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterDBId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterDBId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
             var characterSkillList = characterSkillListExcels.GetCharacterSkillListByCharacterId(targetCharacter.UniqueId);
             List<ParcelResult> parcelResultList = [];
-            foreach (var skillDatas in req.SkillLevelUpdateRequestDBs)
+            foreach (var skillDatas in req.SkillLevelUpdateRequestDBs ?? [])
             {
                 var (previousLevel, skillName) = CharacterService.IdentifyAndUpdateSkill(targetCharacter, skillDatas.Level, skillDatas.SkillSlot, characterSkillList);
                 var characterSkillExcel = skillExcels.GetSkillExcelByGroupId(skillName).ToList();
@@ -115,8 +117,10 @@ namespace Shittim_Server.Managers
         public async Task<(CharacterDBServer, ConsumeResultDB, AccountCurrencyDBServer)> CharacterGrowth(
             SchaleDataContext context, AccountDBServer account, CharacterExpGrowthRequest req)
         {
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterServerId);
-            var accountCurrency = context.Currencies.FirstOrDefault(x => x.AccountServerId == account.ServerId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterServerId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
+            var accountCurrency = context.Currencies.FirstOrDefault(x => x.AccountServerId == account.ServerId)
+                ?? throw new WebAPIException(WebAPIErrorCode.AccountNotFound);
 
             var consumeResultDatas = await consumeHandler.BuildConsumeResult(context, account, req.ConsumeRequestDB ?? new());
             long addExp = consumeResultDatas.AccumulatedExp;
@@ -124,6 +128,11 @@ namespace Shittim_Server.Managers
             accountCurrency.UpdateCurrency(CurrencyTypes.Gold, -calculatedCredit, account.GameSettings.ServerDateTime());
 
             var (resultLevel, resultExp) = MathService.CalculateLevelExp(targetCharacter.Level, targetCharacter.Exp, addExp, characterExpLevelDatas);
+            if (account.Level > 0 && resultLevel > account.Level)
+            {
+                resultLevel = account.Level;
+                resultExp = 0;
+            }
             targetCharacter.Level = resultLevel;
             targetCharacter.Exp = resultExp;
 
@@ -137,7 +146,8 @@ namespace Shittim_Server.Managers
         public async Task<(CharacterDBServer, List<ItemDB>, ParcelResultDB)> CharacterFavorGrowth(
             SchaleDataContext context, AccountDBServer account, CharacterFavorGrowthRequest req)
         {
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterDBId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterDBId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
 
             // the resolver iterates all three dicts without null checks, so the two we don't use still have to exist
             var consumeRequest = new ConsumeRequestDB()
@@ -181,33 +191,61 @@ namespace Shittim_Server.Managers
         public async Task<(CharacterDBServer, ParcelResultDB)> PotentialGrowth(
             SchaleDataContext context, AccountDBServer account, CharacterPotentialGrowthRequest req)
         {
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterDBId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterDBId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
+            var potentialStats = new Dictionary<int, int>(targetCharacter.PotentialStats ?? new());
             List<ParcelResult> parcelResultList = [];
-            foreach (var growthReq in req.PotentialGrowthRequestDBs)
+            foreach (var growthReq in req.PotentialGrowthRequestDBs ?? [])
             {
-                var currentPotentialLevel = targetCharacter.PotentialStats[(int)growthReq.Type];
+                var currentPotentialLevel = potentialStats.GetValueOrDefault((int)growthReq.Type, 0);
                 var potentialExcel = potentialExcels.GetCharacterPotentialByCharacterId(targetCharacter.UniqueId, growthReq.Type);
-                var characterPotentialData = potentialStatExcels.GetCharacterPotentialByGroupId(potentialExcel.PotentialStatGroupId);
-                var allIngreRecipeIds = CharacterService.GetIngredientRecipeListByPotentialLevel(potentialStatExcels, currentPotentialLevel, growthReq.Level);
+                if (potentialExcel == null) continue;
+                var characterPotentialData = potentialStatExcels.GetCharacterPotentialByGroupId(potentialExcel.PotentialStatGroupId).ToList();
+                var allIngreRecipeIds = CharacterService.GetIngredientRecipeListByPotentialLevel(characterPotentialData, currentPotentialLevel, growthReq.Level);
                 CharacterService.CreateRecipes(parcelResultList, recipeIngredientExcels, allIngreRecipeIds);
-                targetCharacter.PotentialStats[(int)growthReq.Type] = growthReq.Level;
+                potentialStats[(int)growthReq.Type] = growthReq.Level;
             }
+            targetCharacter.PotentialStats = potentialStats;
+            context.Characters.Update(targetCharacter);
             var parcelResolver = await parcelHandler.BuildParcel(context, account, parcelResultList, isConsume: true);
             await context.SaveChangesAsync();
 
             return (targetCharacter, parcelResolver.ParcelResult);
         }
 
+        public async Task<(CharacterDBServer, ParcelResultDB)> AllocateEngraveNode(
+            SchaleDataContext context, AccountDBServer account, CharacterAllocateEngraveNodeRequest req)
+        {
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterDBId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
+            if (req.NodeIndex < 0 || req.NodeIndex >= 31)
+                throw new WebAPIException(WebAPIErrorCode.ClientSendBadRequest);
+
+            var engraveFlags = new Dictionary<EngraveTreeType, int>(targetCharacter.EngraveFlagByTreeType ?? new());
+            var currentMask = engraveFlags.GetValueOrDefault(req.TreeType, 0);
+            engraveFlags[req.TreeType] = currentMask | (1 << req.NodeIndex);
+
+            targetCharacter.EngraveFlagByTreeType = engraveFlags;
+            context.Characters.Update(targetCharacter);
+            await context.SaveChangesAsync();
+
+            return (targetCharacter, new ParcelResultDB());
+        }
+
         public async Task<(CharacterDBServer, ParcelResultDB)> CharacterTranscendence(
             SchaleDataContext context, AccountDBServer account, CharacterTranscendenceRequest req)
         {
             List<ParcelResult> parcelResult = [];
-            var targetCharacter = context.Characters.FirstOrDefault(x => x.ServerId == req.TargetCharacterServerId);
+            var targetCharacter = context.Characters.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.ServerId == req.TargetCharacterServerId)
+                ?? throw new WebAPIException(WebAPIErrorCode.CharacterNotFound);
             var characterWeaponExcel = characterTranscendenceExcels.GetCharacterTranscendenceExcelByCharacterId(targetCharacter.UniqueId);
+            if (characterWeaponExcel?.RecipeId == null || targetCharacter.StarGrade < 1 || targetCharacter.StarGrade > characterWeaponExcel.RecipeId.Count)
+                throw new WebAPIException(WebAPIErrorCode.ExceedTranscendenceCountLimit);
             var ingreRecipe = characterWeaponExcel.RecipeId[targetCharacter.StarGrade - 1];
             CharacterService.CreateRecipes(parcelResult, recipeIngredientExcels, ingreRecipe);
 
             targetCharacter.StarGrade += 1;
+            context.Characters.Update(targetCharacter);
 
             var parcelResolver = await parcelHandler.BuildParcel(context, account, parcelResult, isConsume: true);
             await context.SaveChangesAsync();
@@ -244,6 +282,16 @@ namespace Shittim_Server.Managers
             parcelResult.Add(new ParcelResult(ParcelType.Currency, (long)CurrencyTypes.Gold, calculatedCredit));
 
             var (resultLevel, resultExp) = MathService.CalculateLevelExp(weaponCharacter.Level, weaponCharacter.Exp, addExp, weaponExpLevelDatas);
+            var weaponExcel = characterWeaponExcels.GetCharacterWeaponExcelByCharacterId(targetCharacter.UniqueId);
+            if (weaponExcel?.MaxLevel != null && weaponCharacter.StarGrade >= 1 && weaponCharacter.StarGrade <= weaponExcel.MaxLevel.Count)
+            {
+                var starMaxLevel = weaponExcel.MaxLevel[weaponCharacter.StarGrade - 1];
+                if (resultLevel >= starMaxLevel)
+                {
+                    resultLevel = starMaxLevel;
+                    resultExp = 0;
+                }
+            }
             weaponCharacter.Level = resultLevel;
             weaponCharacter.Exp = resultExp;
 
@@ -263,10 +311,13 @@ namespace Shittim_Server.Managers
             var weapon = context.Weapons.FirstOrDefault(x => x.AccountServerId == account.ServerId && x.BoundCharacterServerId == targetCharacter.ServerId)
                 ?? throw new WebAPIException(WebAPIErrorCode.DataEntityNotFound);
             var characterWeaponExcel = characterWeaponExcels.GetCharacterWeaponExcelByCharacterId(targetCharacter.UniqueId);
+            if (characterWeaponExcel?.RecipeId == null || weapon.StarGrade < 1 || weapon.StarGrade > characterWeaponExcel.RecipeId.Count)
+                throw new WebAPIException(WebAPIErrorCode.CharacterWeaponTranscendenceRecipeNotFound);
             var ingreRecipe = characterWeaponExcel.RecipeId[weapon.StarGrade - 1];
             CharacterService.CreateRecipes(parcelResult, recipeIngredientExcels, ingreRecipe);
 
             weapon.StarGrade += 1;
+            context.Weapons.Update(weapon);
 
             var parcelResolver = await parcelHandler.BuildParcel(context, account, parcelResult, isConsume: true);
             await context.SaveChangesAsync();

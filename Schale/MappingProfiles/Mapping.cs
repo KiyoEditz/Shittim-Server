@@ -81,6 +81,7 @@ namespace Schale.MappingProfiles
                 .ForMember(dest => dest.RemainParcelInfos, opt => opt.MapFrom(src =>
                     src.RemainParcelInfos != null && src.RemainParcelInfos.Count > 0 ? src.RemainParcelInfos : null));
             CreateMap<EmblemDBServer, EmblemDB>();
+            CreateMap<StudentFrameDBServer, StudentFrameDB>();
             CreateMap<IdCardBackgroundDBServer, IdCardBackgroundDB>();
             CreateMap<CostumeDBServer, CostumeDB>();
             CreateMap<StickerDBServer, StickerDB>();
@@ -144,6 +145,7 @@ namespace Schale.MappingProfiles
             CreateMap<MemoryLobbyDB, MemoryLobbyDBServer>();
             CreateMap<MailDB, MailDBServer>();
             CreateMap<EmblemDB, EmblemDBServer>();
+            CreateMap<StudentFrameDB, StudentFrameDBServer>();
             CreateMap<IdCardBackgroundDB, IdCardBackgroundDBServer>();
             CreateMap<CostumeDB, CostumeDBServer>();
             CreateMap<StickerDB, StickerDBServer>();

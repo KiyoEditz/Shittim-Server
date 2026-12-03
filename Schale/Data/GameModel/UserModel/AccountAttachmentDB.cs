@@ -17,6 +17,7 @@ namespace Schale.Data.GameModel
 
         public long AccountId { get => AccountServerId; set => AccountServerId = value; }
         public long EmblemUniqueId { get; set; }
+        public long StudentFrameUniqueId { get; set; }
     }
 
     public static class AccountAttachmentDBServerExtensions

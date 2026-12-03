@@ -461,7 +461,10 @@ public class AccountHandler : ProtocolHandlerBase
 
         response.MemoryLobbyListResponse = new MemoryLobbyListResponse
         {
-            MemoryLobbyDBs = db.GetAccountMemoryLobbies(account.ServerId).ToMapList(_mapper)
+            MemoryLobbyIds = db.GetAccountMemoryLobbies(account.ServerId)
+                .Select(x => x.MemoryLobbyUniqueId)
+                .Distinct()
+                .ToList()
         };
 
         response.CampaignListResponse = new CampaignListResponse
@@ -542,40 +545,7 @@ public class AccountHandler : ProtocolHandlerBase
         };
 
         var battlePasses = db.BattlePasses.Where(x => x.AccountServerId == account.ServerId && x.PurchaseGroupId != 0).ToList();
-        var battlePassProductList = new List<BattlePassProductPurchaseDB>();
-
-        if (battlePasses.Any())
-        {
-            var productExcels = _excelService.GetTable<ProductExcelT>();
-            var shopCashExcels = _excelService.GetTable<ShopCashExcelT>();
-
-            foreach (var bp in battlePasses)
-            {
-                // A battle pass is sold through a ProductExcel row carrying a ProductBattlePass (28) parcel; the parcel id at that slot is the BattlePassId.
-                var battlePassProducts = productExcels.Where(x => x.ParcelType.Contains(ParcelType.ProductBattlePass)).ToList();
-
-                ProductExcelT product = battlePassProducts.FirstOrDefault(x => {
-                    var idx = x.ParcelType.IndexOf(ParcelType.ProductBattlePass);
-                    return idx >= 0 && idx < x.ParcelId.Count && x.ParcelId[idx] == bp.BattlePassId;
-                });
-
-                if (product != null)
-                {
-                    var shopCash = shopCashExcels.FirstOrDefault(x => x.CashProductId == product.Id);
-                    if (shopCash != null)
-                    {
-                        battlePassProductList.Add(new BattlePassProductPurchaseDB
-                        {
-                            ProductId = shopCash.Id, 
-                            BattlePassId = bp.BattlePassId,
-                            PurchaseBattlePassGroupId = bp.PurchaseGroupId
-                        });
-                        _logger.LogDebug("[AccountHandler] Mapped BP {BattlePassId} -> ShopCash {ShopCashId}", bp.BattlePassId, shopCash.Id);
-                    }
-                }
-            }
-        }
-        billingResponse.BattlePassProductList = battlePassProductList;
+        billingResponse.BattlePassProductList = BillingHandler.BuildBattlePassProductList(_excelService, battlePasses);
         response.BillingPurchaseListByNexonResponse = billingResponse;
 
         response.EventContentPermanentListResponse = new EventContentPermanentListResponse
@@ -591,6 +561,11 @@ public class AccountHandler : ProtocolHandlerBase
         response.AttachmentEmblemListResponse = new AttachmentEmblemListResponse
         {
             EmblemDBs = db.GetAccountEmblems(account.ServerId).ToMapList(_mapper)
+        };
+
+        response.AttachmentStudentFrameListResponse = new AttachmentStudentFrameListResponse
+        {
+            StudentFrameDBs = db.GetAccountStudentFrames(account.ServerId).ToMapList(_mapper)
         };
 
         response.ContentSweepMultiSweepPresetListResponse = new ContentSweepMultiSweepPresetListResponse

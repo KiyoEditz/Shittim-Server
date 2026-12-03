@@ -227,4 +227,19 @@ public class CharacterHandler : ProtocolHandlerBase
         
         return response;
     }
+
+    [ProtocolHandler(Protocol.Character_AllocateEngraveNode)]
+    public async Task<CharacterAllocateEngraveNodeResponse> AllocateEngraveNode(
+        SchaleDataContext db,
+        CharacterAllocateEngraveNodeRequest request,
+        CharacterAllocateEngraveNodeResponse response)
+    {
+        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+
+        var (targetCharacter, parcelResultDb) = await _characterManager.AllocateEngraveNode(db, account, request);
+        response.CharacterDB = targetCharacter.ToMap(_mapper);
+        response.ParcelResultDB = parcelResultDb;
+
+        return response;
+    }
 }

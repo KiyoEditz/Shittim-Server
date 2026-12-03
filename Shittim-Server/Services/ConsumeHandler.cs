@@ -129,15 +129,19 @@ public class ConsumeResolver
                 if (equipment.StackCount <= 0)
                 {
                     Context.Equipments.Remove(equipment);
-                    ConsumeResultData.ConsumeResult.RemovedEquipmentServerIds.Add(equipment.ServerId);
+                    _equipmentDBs.Remove(equipment.ServerId);
+                    ConsumeResultData.ConsumeResult.UsedEquipmentServerIdAndRemainingCounts.Remove(equipment.ServerId);
+                    ConsumeResultData.ParcelResult.EquipmentDBs.Remove(equipment.ServerId);
+                    if (!ConsumeResultData.ConsumeResult.RemovedEquipmentServerIds.Contains(equipment.ServerId))
+                        ConsumeResultData.ConsumeResult.RemovedEquipmentServerIds.Add(equipment.ServerId);
                 }
                 else
                 {
                     _equipmentDBs[equipment.ServerId] = equipment;
-                    ConsumeResultData.ConsumeResult.UsedEquipmentServerIdAndRemainingCounts.TryAdd(equipment.ServerId, equipment.StackCount);
+                    ConsumeResultData.ConsumeResult.UsedEquipmentServerIdAndRemainingCounts[equipment.ServerId] = equipment.StackCount;
                 }
             }
-            else
+            else if (!ConsumeResultData.ConsumeResult.RemovedEquipmentServerIds.Contains(equipment.ServerId))
                 ConsumeResultData.ConsumeResult.RemovedEquipmentServerIds.Add(equipment.ServerId);
         }
     }
@@ -161,15 +165,19 @@ public class ConsumeResolver
                 if (furniture.StackCount <= 0)
                 {
                     Context.Furnitures.Remove(furniture);
-                    ConsumeResultData.ConsumeResult.RemovedFurnitureServerIds.Add(furniture.ServerId);
+                    _furnitureDBs.Remove(furniture.ServerId);
+                    ConsumeResultData.ConsumeResult.UsedFurnitureServerIdAndRemainingCounts.Remove(furniture.ServerId);
+                    ConsumeResultData.ParcelResult.FurnitureDBs.Remove(furniture.ServerId);
+                    if (!ConsumeResultData.ConsumeResult.RemovedFurnitureServerIds.Contains(furniture.ServerId))
+                        ConsumeResultData.ConsumeResult.RemovedFurnitureServerIds.Add(furniture.ServerId);
                 }
                 else
                 {
                     _furnitureDBs[furniture.ServerId] = furniture;
-                    ConsumeResultData.ConsumeResult.UsedFurnitureServerIdAndRemainingCounts.TryAdd(furniture.ServerId, furniture.StackCount);
+                    ConsumeResultData.ConsumeResult.UsedFurnitureServerIdAndRemainingCounts[furniture.ServerId] = furniture.StackCount;
                 }
             }
-            else
+            else if (!ConsumeResultData.ConsumeResult.RemovedFurnitureServerIds.Contains(furniture.ServerId))
                 ConsumeResultData.ConsumeResult.RemovedFurnitureServerIds.Add(furniture.ServerId);
         }
     }
@@ -193,15 +201,19 @@ public class ConsumeResolver
                 if (item.StackCount <= 0)
                 {
                     Context.Items.Remove(item);
-                    ConsumeResultData.ConsumeResult.RemovedItemServerIds.Add(item.ServerId);
+                    _itemDBs.Remove(item.ServerId);
+                    ConsumeResultData.ConsumeResult.UsedItemServerIdAndRemainingCounts.Remove(item.ServerId);
+                    ConsumeResultData.ParcelResult.ItemDBs.Remove(item.ServerId);
+                    if (!ConsumeResultData.ConsumeResult.RemovedItemServerIds.Contains(item.ServerId))
+                        ConsumeResultData.ConsumeResult.RemovedItemServerIds.Add(item.ServerId);
                 }
                 else
                 {
                     _itemDBs[item.ServerId] = item;
-                    ConsumeResultData.ConsumeResult.UsedItemServerIdAndRemainingCounts.TryAdd(item.ServerId, item.StackCount);
+                    ConsumeResultData.ConsumeResult.UsedItemServerIdAndRemainingCounts[item.ServerId] = item.StackCount;
                 }
             }
-            else
+            else if (!ConsumeResultData.ConsumeResult.RemovedItemServerIds.Contains(item.ServerId))
                 ConsumeResultData.ConsumeResult.RemovedItemServerIds.Add(item.ServerId);
         }
     }
@@ -219,15 +231,15 @@ public class ConsumeResolver
 
         foreach (var equipment in _equipmentDBs.Values)
         {
-            ConsumeResultData.ParcelResult.EquipmentDBs.TryAdd(equipment.ServerId, equipment.ToMap(Mapper));
+            ConsumeResultData.ParcelResult.EquipmentDBs[equipment.ServerId] = equipment.ToMap(Mapper);
         }
         foreach (var furniture in _furnitureDBs.Values)
         {
-            ConsumeResultData.ParcelResult.FurnitureDBs.TryAdd(furniture.ServerId, furniture.ToMap(Mapper));
+            ConsumeResultData.ParcelResult.FurnitureDBs[furniture.ServerId] = furniture.ToMap(Mapper);
         }
         foreach (var item in _itemDBs.Values)
         {
-            ConsumeResultData.ParcelResult.ItemDBs.TryAdd(item.ServerId, item.ToMap(Mapper));
+            ConsumeResultData.ParcelResult.ItemDBs[item.ServerId] = item.ToMap(Mapper);
         }
     }
 }

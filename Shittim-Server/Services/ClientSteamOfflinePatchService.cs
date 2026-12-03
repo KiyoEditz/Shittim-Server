@@ -173,23 +173,23 @@ namespace Shittim_Server.Services
             var applied = new List<SteamOfflinePatchEntry>();
             var pending = new List<SteamOfflinePatchEntry>();
 
-            foreach (var patch in Patches)
+            foreach (var group in Patches.GroupBy(p => p.Name))
             {
-                var offset = Locate(data, patch);
-                if (offset < 0)
+                var (matchedPatch, offset) = LocateGroup(data, group);
+                if (matchedPatch == null || offset < 0)
                     continue;
 
                 var entry = new SteamOfflinePatchEntry
                 {
-                    Name = patch.Name,
+                    Name = matchedPatch.Name,
                     Offset = offset,
-                    Original = Convert.ToBase64String(patch.Original),
-                    Patched = Convert.ToBase64String(patch.Patched)
+                    Original = Convert.ToBase64String(matchedPatch.Original),
+                    Patched = Convert.ToBase64String(matchedPatch.Patched)
                 };
 
                 applied.Add(entry);
 
-                if (!data.AsSpan((int)offset, patch.Patched.Length).SequenceEqual(patch.Patched))
+                if (!data.AsSpan((int)offset, matchedPatch.Patched.Length).SequenceEqual(matchedPatch.Patched))
                     pending.Add(entry);
             }
 
@@ -232,14 +232,14 @@ namespace Shittim_Server.Services
             var data = File.ReadAllBytes(gameAssemblyPath);
             var restore = new List<(long Offset, byte[] Original)>();
 
-            foreach (var patch in Patches)
+            foreach (var group in Patches.GroupBy(p => p.Name))
             {
-                var offset = Locate(data, patch);
-                if (offset < 0)
+                var (matchedPatch, offset) = LocateGroup(data, group);
+                if (matchedPatch == null || offset < 0)
                     continue;
 
-                if (data.AsSpan((int)offset, patch.Patched.Length).SequenceEqual(patch.Patched))
-                    restore.Add((offset, patch.Original));
+                if (data.AsSpan((int)offset, matchedPatch.Patched.Length).SequenceEqual(matchedPatch.Patched))
+                    restore.Add((offset, matchedPatch.Original));
             }
 
             if (restore.Count > 0)
@@ -260,25 +260,35 @@ namespace Shittim_Server.Services
                 File.Delete(statePath);
         }
 
-        private long Locate(byte[] data, SteamOfflinePatch patch)
+        private (SteamOfflinePatch? Patch, long Offset) LocateGroup(byte[] data, IGrouping<string, SteamOfflinePatch> group)
         {
-            var matches = FindAll(data, patch.Signature);
-            if (matches.Count != 1)
+            var lastMatchCount = 0;
+            var targetMismatch = false;
+
+            foreach (var candidate in group)
             {
-                logger.LogWarning("Steam offline patch signature {PatchName} matched {MatchCount} locations", patch.Name, matches.Count);
-                return -1;
+                var matches = FindAll(data, candidate.Signature);
+                lastMatchCount = matches.Count;
+                if (matches.Count != 1)
+                    continue;
+
+                var offset = matches[0] + candidate.PatchOffset;
+                if (offset < 0 || offset + candidate.Original.Length > data.Length)
+                    continue;
+
+                var current = data.AsSpan((int)offset, candidate.Original.Length);
+                if (current.SequenceEqual(candidate.Original) || current.SequenceEqual(candidate.Patched))
+                    return (candidate, offset);
+
+                targetMismatch = true;
             }
 
-            var offset = matches[0] + patch.PatchOffset;
-            var current = data.AsSpan((int)offset, patch.Original.Length);
+            if (targetMismatch)
+                logger.LogWarning("Steam offline patch target bytes did not match {PatchName}", group.Key);
+            else
+                logger.LogWarning("Steam offline patch signature {PatchName} matched {MatchCount} locations", group.Key, lastMatchCount);
 
-            if (!current.SequenceEqual(patch.Original) && !current.SequenceEqual(patch.Patched))
-            {
-                logger.LogWarning("Steam offline patch target bytes did not match {PatchName}", patch.Name);
-                return -1;
-            }
-
-            return offset;
+            return (null, -1);
         }
 
         private static List<long> FindAll(byte[] data, byte[] pattern)

@@ -79,6 +79,11 @@ namespace Schale.Data.ModelMapping
         public static List<EmblemDB> ToMapList(this IEnumerable<EmblemDBServer> source, IMapper mapper) => source.ToList().MapInternalEnumerable<EmblemDBServer, EmblemDB>(mapper).ToList();
         public static IEnumerable<EmblemDB> ToMapEnumerable(this IEnumerable<EmblemDBServer> source, IMapper mapper) => source.AsEnumerable().MapInternalEnumerable<EmblemDBServer, EmblemDB>(mapper);
 
+        public static List<StudentFrameDB> ToMapList(this IQueryable<StudentFrameDBServer> source, IMapper mapper) => source.ToList().MapInternalEnumerable<StudentFrameDBServer, StudentFrameDB>(mapper).ToList();
+        public static IEnumerable<StudentFrameDB> ToMapEnumerable(this IQueryable<StudentFrameDBServer> source, IMapper mapper) => source.AsEnumerable().MapInternalEnumerable<StudentFrameDBServer, StudentFrameDB>(mapper);
+        public static List<StudentFrameDB> ToMapList(this IEnumerable<StudentFrameDBServer> source, IMapper mapper) => source.ToList().MapInternalEnumerable<StudentFrameDBServer, StudentFrameDB>(mapper).ToList();
+        public static IEnumerable<StudentFrameDB> ToMapEnumerable(this IEnumerable<StudentFrameDBServer> source, IMapper mapper) => source.AsEnumerable().MapInternalEnumerable<StudentFrameDBServer, StudentFrameDB>(mapper);
+
         public static List<IdCardBackgroundDB> ToMapList(this IQueryable<IdCardBackgroundDBServer> source, IMapper mapper) => source.ToList().MapInternalEnumerable<IdCardBackgroundDBServer, IdCardBackgroundDB>(mapper).ToList();
         public static IEnumerable<IdCardBackgroundDB> ToMapEnumerable(this IQueryable<IdCardBackgroundDBServer> source, IMapper mapper) => source.AsEnumerable().MapInternalEnumerable<IdCardBackgroundDBServer, IdCardBackgroundDB>(mapper);
         public static List<IdCardBackgroundDB> ToMapList(this IEnumerable<IdCardBackgroundDBServer> source, IMapper mapper) => source.ToList().MapInternalEnumerable<IdCardBackgroundDBServer, IdCardBackgroundDB>(mapper).ToList();

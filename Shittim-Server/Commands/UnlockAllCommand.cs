@@ -1,4 +1,5 @@
 using Schale.FlatData;
+using Shittim.GameMasters;
 using Shittim.Services.Client;
 using Schale.Data.GameModel;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Shittim.Commands
     {
         public UnlockAllCommand(IClientConnection connection, string[] args, bool validate = true) : base(connection, args, validate) { }
 
-        [Argument(0, @"^campaign$|^story$|^weekdungeon$|^schooldungeon$|^battlepass$|^mission$|^help$", "Target content name (campaign, story, weekdungeon, schooldungeon, battlepass, mission)", ArgumentFlags.IgnoreCase | ArgumentFlags.Optional)]
+        [Argument(0, @"^campaign$|^story$|^weekdungeon$|^schooldungeon$|^battlepass$|^mission$|^lobbies$|^memorylobby$|^memoriallobby$|^help$", "Target content name (campaign, story, weekdungeon, schooldungeon, battlepass, mission, lobbies, memorylobby)", ArgumentFlags.IgnoreCase | ArgumentFlags.Optional)]
         public string target { get; set; } = string.Empty;
 
         public override async Task Execute()
@@ -226,6 +227,12 @@ namespace Shittim.Commands
                     await connection.SendChatMessage($"Unlocked {newMissionsCount} new missions (and set rest to Complete)!");
                     break;
 
+                case "lobbies":
+                case "memorylobby":
+                case "memoriallobby":
+                    await InventoryGM.AddAllMemoryLobbies(connection);
+                    break;
+
                 default:
                     throw new ArgumentException("Invalid target!");
             }
@@ -235,7 +242,7 @@ namespace Shittim.Commands
         {
             await connection.SendChatMessage("!unlockall - Command to unlock all of its contents");
             await connection.SendChatMessage("Usage: !unlockall [content]");
-            await connection.SendChatMessage("Content: campaign | story | weekdungeon | schooldungeon | battlepass | mission");
+            await connection.SendChatMessage("Content: campaign | story | weekdungeon | schooldungeon | battlepass | mission | lobbies | memorylobby");
         }
     }
 }

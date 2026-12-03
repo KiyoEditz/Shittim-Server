@@ -31,7 +31,10 @@ public class MemoryLobbyHandler : ProtocolHandlerBase
     {
         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
 
-        response.MemoryLobbyDBs = db.GetAccountMemoryLobbies(account.ServerId).ToMapList(_mapper);
+        response.MemoryLobbyIds = db.GetAccountMemoryLobbies(account.ServerId)
+            .Select(x => x.MemoryLobbyUniqueId)
+            .Distinct()
+            .ToList();
 
         return response;
     }

@@ -160,7 +160,9 @@ public class EquipmentHandler : ProtocolHandlerBase
     {
         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
 
-        var equipment = db.GetAccountEquipments(account.ServerId).FirstOrDefault(x => x.ServerId == request.TargetServerId);
+        var equipment = db.GetAccountEquipments(account.ServerId).FirstOrDefault(x => x.ServerId == request.TargetServerId)
+            ?? throw new WebAPIException(WebAPIErrorCode.EquipmentNotFound);
+
         response.EquipmentDB = equipment.ToMap(_mapper);
 
         return response;

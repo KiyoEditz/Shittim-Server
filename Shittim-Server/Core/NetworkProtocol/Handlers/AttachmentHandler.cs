@@ -55,14 +55,30 @@ public class AttachmentHandler : ProtocolHandlerBase
     {
         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
 
-        var emblemData = request.UniqueIds.Select(x => new EmblemDBServer
+        if (request.UniqueIds == null || request.UniqueIds.Count == 0)
         {
-            UniqueId = x,
-            ReceiveDate = DateTime.UtcNow.Date
-        }).ToList();
+            response.EmblemDBs = [];
+            return response;
+        }
 
-        db.AddEmblems(account.ServerId, [.. emblemData]);
-        await db.SaveChangesAsync();
+        var existingIds = db.GetAccountEmblems(account.ServerId)
+            .Select(x => x.UniqueId)
+            .ToHashSet();
+
+        var emblemData = request.UniqueIds
+            .Distinct()
+            .Where(id => !existingIds.Contains(id))
+            .Select(x => new EmblemDBServer
+            {
+                UniqueId = x,
+                ReceiveDate = DateTime.UtcNow.Date
+            }).ToList();
+
+        if (emblemData.Count > 0)
+        {
+            db.AddEmblems(account.ServerId, [.. emblemData]);
+            await db.SaveChangesAsync();
+        }
 
         response.EmblemDBs = emblemData.ToMapList(_mapper);
         return response;
@@ -84,6 +100,82 @@ public class AttachmentHandler : ProtocolHandlerBase
             response.AttachmentDB = accountAttachment.ToMap(_mapper);
         }
 
+        return response;
+    }
+
+    [ProtocolHandler(Protocol.Attachment_StudentFrameList)]
+    public async Task<AttachmentStudentFrameListResponse> StudentFrameList(
+        SchaleDataContext db,
+        AttachmentStudentFrameListRequest request,
+        AttachmentStudentFrameListResponse response)
+    {
+        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+        response.StudentFrameDBs = db.GetAccountStudentFrames(account.ServerId).ToMapList(_mapper);
+        return response;
+    }
+
+    [ProtocolHandler(Protocol.Attachment_StudentFrameAcquire)]
+    public async Task<AttachmentStudentFrameAcquireResponse> StudentFrameAcquire(
+        SchaleDataContext db,
+        AttachmentStudentFrameAcquireRequest request,
+        AttachmentStudentFrameAcquireResponse response)
+    {
+        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+
+        if (request.UniqueIds == null || request.UniqueIds.Count == 0)
+        {
+            response.StudentFrameDBs = [];
+            return response;
+        }
+
+        var existingIds = db.GetAccountStudentFrames(account.ServerId)
+            .Select(x => x.UniqueId)
+            .ToHashSet();
+
+        var frameData = request.UniqueIds
+            .Distinct()
+            .Where(id => !existingIds.Contains(id))
+            .Select(x => new StudentFrameDBServer
+            {
+                UniqueId = x,
+                ReceiveDate = account.GameSettings.ServerDateTime()
+            }).ToList();
+
+        if (frameData.Count > 0)
+        {
+            db.AddStudentFrames(account.ServerId, [.. frameData]);
+            await db.SaveChangesAsync();
+        }
+
+        response.StudentFrameDBs = frameData.ToMapList(_mapper);
+        return response;
+    }
+
+    [ProtocolHandler(Protocol.Attachment_StudentFrameAttach)]
+    public async Task<AttachmentStudentFrameAttachResponse> StudentFrameAttach(
+        SchaleDataContext db,
+        AttachmentStudentFrameAttachRequest request,
+        AttachmentStudentFrameAttachResponse response)
+    {
+        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+        var accountAttachment = db.GetAccountAttachments(account.ServerId).FirstOrDefault();
+
+        if (accountAttachment == null)
+        {
+            accountAttachment = new AccountAttachmentDBServer
+            {
+                AccountServerId = account.ServerId,
+                StudentFrameUniqueId = request.UniqueId
+            };
+            db.AccountAttachments.Add(accountAttachment);
+        }
+        else
+        {
+            accountAttachment.StudentFrameUniqueId = request.UniqueId;
+        }
+
+        await db.SaveChangesAsync();
+        response.AttachmentDB = accountAttachment.ToMap(_mapper);
         return response;
     }
 }

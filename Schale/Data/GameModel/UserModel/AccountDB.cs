@@ -19,6 +19,7 @@ namespace Schale.Data.GameModel
         internal virtual ICollection<MemoryLobbyDBServer> MemoryLobbies { get; }
         internal virtual ICollection<MailDBServer> Mails { get; }
         internal virtual ICollection<EmblemDBServer> Emblems { get; }
+        internal virtual ICollection<StudentFrameDBServer> StudentFrames { get; }
         internal virtual ICollection<IdCardBackgroundDBServer> IdCardBackgrounds { get; }
         internal virtual ICollection<CostumeDBServer> Costumes { get; }
         internal virtual ICollection<StickerDBServer> Stickers { get; }
@@ -76,6 +77,7 @@ namespace Schale.Data.GameModel
             MemoryLobbies = new List<MemoryLobbyDBServer>();
             Mails = new List<MailDBServer>();
             Emblems = new List<EmblemDBServer>();
+            StudentFrames = new List<StudentFrameDBServer>();
             IdCardBackgrounds = new List<IdCardBackgroundDBServer>();
             Costumes = new List<CostumeDBServer>();
             Stickers = new List<StickerDBServer>();

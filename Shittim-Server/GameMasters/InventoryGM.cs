@@ -330,21 +330,25 @@ namespace Shittim.GameMasters
             var account = context.GetAccount(connection.AccountServerId);
 
             var memoryLobbyExcel = connection.ExcelTableService.GetTable<MemoryLobbyExcelT>();
+            var existingIds = context.GetAccountMemoryLobbies(connection.AccountServerId)
+                .Select(y => y.MemoryLobbyUniqueId)
+                .ToHashSet();
+
             var allMemoryLobbies = memoryLobbyExcel
-            .Where(x => !context.MemoryLobbies.Any(y =>
-                y != null && y.MemoryLobbyUniqueId == x.Id &&
-                y.AccountServerId == connection.AccountServerId))
-            .Select(x =>
-            {
-                return new MemoryLobbyDBServer()
+                .Where(x => x.ProductionStep == ProductionStep.Release && x.Id > 0 && !existingIds.Contains(x.Id))
+                .Select(x => new MemoryLobbyDBServer()
                 {
                     MemoryLobbyUniqueId = x.Id,
-                };
-            }).ToList();
-            context.AddMemoryLobbies(account.ServerId, [.. allMemoryLobbies]);
-            await context.SaveChangesAsync();
+                })
+                .ToList();
 
-            await connection.SendChatMessage("Added all Memory Lobbies!");
+            if (allMemoryLobbies.Count > 0)
+            {
+                context.AddMemoryLobbies(account.ServerId, [.. allMemoryLobbies]);
+                await context.SaveChangesAsync();
+            }
+
+            await connection.SendChatMessage($"Added {allMemoryLobbies.Count} Memory Lobbies!");
         }
 
         public static async Task AddAllScenarios(IClientConnection connection)

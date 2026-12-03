@@ -346,6 +346,7 @@ namespace Schale.MX.NetworkProtocol
         public AttachmentGetResponse? AttachmentGetResponse { get; set; }
         public BillingPurchaseListByNexonResponse? BillingPurchaseListByNexonResponse { get; set; }
         public AttachmentEmblemListResponse? AttachmentEmblemListResponse { get; set; }
+        public AttachmentStudentFrameListResponse? AttachmentStudentFrameListResponse { get; set; }
         public ContentSweepMultiSweepPresetListResponse? ContentSweepMultiSweepPresetListResponse { get; set; }
         public StickerLoginResponse? StickerListResponse { get; set; }
         public MultiFloorRaidSyncResponse? MultiFloorRaidSyncResponse { get; set; }
@@ -726,6 +727,41 @@ namespace Schale.MX.NetworkProtocol
     public class AttachmentEmblemAttachResponse : ResponsePacket
     {
         public override Protocol Protocol { get => Protocol.Attachment_EmblemAttach; }
+        public AccountAttachmentDB? AttachmentDB { get; set; }
+    }
+
+    public class AttachmentStudentFrameListRequest : RequestPacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameList; }
+    }
+
+    public class AttachmentStudentFrameListResponse : ResponsePacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameList; }
+        public List<StudentFrameDB>? StudentFrameDBs { get; set; }
+    }
+
+    public class AttachmentStudentFrameAcquireRequest : RequestPacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameAcquire; }
+        public List<long>? UniqueIds { get; set; }
+    }
+
+    public class AttachmentStudentFrameAcquireResponse : ResponsePacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameAcquire; }
+        public List<StudentFrameDB>? StudentFrameDBs { get; set; }
+    }
+
+    public class AttachmentStudentFrameAttachRequest : RequestPacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameAttach; }
+        public long UniqueId { get; set; }
+    }
+
+    public class AttachmentStudentFrameAttachResponse : ResponsePacket
+    {
+        public override Protocol Protocol { get => Protocol.Attachment_StudentFrameAttach; }
         public AccountAttachmentDB? AttachmentDB { get; set; }
     }
 
@@ -1888,6 +1924,22 @@ namespace Schale.MX.NetworkProtocol
     public class CharacterPotentialGrowthResponse : ResponsePacket
     {
         public override Protocol Protocol { get => Protocol.Character_PotentialGrowth; }
+        public CharacterDB? CharacterDB { get; set; }
+        public ParcelResultDB? ParcelResultDB { get; set; }
+    }
+
+    public class CharacterAllocateEngraveNodeRequest : RequestPacket
+    {
+        public override Protocol Protocol { get => Protocol.Character_AllocateEngraveNode; }
+        public long TargetCharacterDBId { get; set; }
+        public EngraveTreeType TreeType { get; set; }
+        public int NodeIndex { get; set; }
+        public List<SelectTicketReplaceInfo>? ReplaceInfos { get; set; }
+    }
+
+    public class CharacterAllocateEngraveNodeResponse : ResponsePacket
+    {
+        public override Protocol Protocol { get => Protocol.Character_AllocateEngraveNode; }
         public CharacterDB? CharacterDB { get; set; }
         public ParcelResultDB? ParcelResultDB { get; set; }
     }
@@ -4670,7 +4722,7 @@ namespace Schale.MX.NetworkProtocol
     public class MemoryLobbyListResponse : ResponsePacket
     {
         public override Protocol Protocol { get => Protocol.MemoryLobby_List; }
-        public List<MemoryLobbyDB>? MemoryLobbyDBs { get; set; }
+        public List<long> MemoryLobbyIds { get; set; } = [];
     }
 
     public class MemoryLobbySetMainRequest : RequestPacket

@@ -161,6 +161,7 @@ export default {
         tools.appendChild(cmdButton(d.serverId, 'Max all characters', 'max all'));
         tools.appendChild(cmdButton(d.serverId, 'Unlock all characters', 'giveall'));
         tools.appendChild(cmdButton(d.serverId, 'Unlock campaign + story', ['unlockall campaign', 'unlockall story']));
+        tools.appendChild(cmdButton(d.serverId, 'Unlock memorial lobbies', 'unlockall memorylobby'));
         tools.appendChild(cmdButton(d.serverId, 'Unlock battlepass', 'unlockall battlepass'));
         body.appendChild(tools);
 

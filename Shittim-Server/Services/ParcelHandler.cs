@@ -168,6 +168,12 @@ public class ParcelHandler
                     case ParcelType.UnSelectedCharacter:
                         Log.Debug("Unselected Character is not supported");
                         break;
+                    case ParcelType.StudentFrame:
+                        await parcelResolver.UpdateStudentFrame(parcel);
+                        break;
+                    case ParcelType.ProductStreakRecord:
+                        Log.Debug("Product Streak Record is not supported");
+                        break;
                     default:
                         Log.Warning("Unknown Parcel Type: {Type}", parcel.Type.ToString());
                         break;

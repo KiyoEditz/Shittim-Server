@@ -30,6 +30,7 @@ namespace Schale.Data
         public DbSet<MemoryLobbyDBServer> MemoryLobbies { get; set; }
         public DbSet<MailDBServer> Mails { get; set; }
         public DbSet<EmblemDBServer> Emblems { get; set; }
+        public DbSet<StudentFrameDBServer> StudentFrames { get; set; }
         public DbSet<IdCardBackgroundDBServer> IdCardBackgrounds { get; set; }
         public DbSet<CostumeDBServer> Costumes { get; set; }
         public DbSet<StickerDBServer> Stickers { get; set; }
@@ -137,6 +138,7 @@ namespace Schale.Data
             accountEntity.HasMany(x => x.MemoryLobbies).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
             accountEntity.HasMany(x => x.Mails).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
             accountEntity.HasMany(x => x.Emblems).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
+            accountEntity.HasMany(x => x.StudentFrames).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
             accountEntity.HasMany(x => x.IdCardBackgrounds).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
             accountEntity.HasMany(x => x.Costumes).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
             accountEntity.HasMany(x => x.Stickers).WithOne(x => x.Account).HasForeignKey(x => x.AccountServerId).IsRequired();
@@ -188,6 +190,7 @@ namespace Schale.Data
             modelBuilder.Entity<CharacterDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
             modelBuilder.Entity<CharacterDBServer>().Property(x => x.EquipmentSlotAndDBIds).HasJsonConversion();
             modelBuilder.Entity<CharacterDBServer>().Property(x => x.PotentialStats).HasJsonConversion();
+            modelBuilder.Entity<CharacterDBServer>().Property(x => x.EngraveFlagByTreeType).HasJsonConversion();
 
             modelBuilder.Entity<EquipmentDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
             modelBuilder.Entity<WeaponDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
@@ -215,6 +218,7 @@ namespace Schale.Data
             modelBuilder.Entity<MailDBServer>().Property(x => x.RemainParcelInfos).HasJsonConversion();
 
             modelBuilder.Entity<EmblemDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
+            modelBuilder.Entity<StudentFrameDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
             modelBuilder.Entity<IdCardBackgroundDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
             modelBuilder.Entity<CostumeDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();
             modelBuilder.Entity<StickerDBServer>().Property(x => x.ServerId).ValueGeneratedOnAdd();

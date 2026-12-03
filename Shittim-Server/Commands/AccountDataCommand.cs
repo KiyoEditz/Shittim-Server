@@ -157,8 +157,14 @@ namespace Shittim.Commands
             }
 
             context.MemoryLobbies.RemoveRange(context.MemoryLobbies.Where(x => x.AccountServerId == connection.AccountServerId));
-            var memoryLobbyData = connection.Mapper.Map<List<MemoryLobbyDBServer>>(accountLoginSyncData.MemoryLobbyListResponse.MemoryLobbyDBs);
-            context.AddMemoryLobbies(connection.AccountServerId, memoryLobbyData.ToArray());
+            var memoryLobbyData = (accountLoginSyncData.MemoryLobbyListResponse?.MemoryLobbyIds ?? [])
+                .Distinct()
+                .Select(id => new MemoryLobbyDBServer
+                {
+                    MemoryLobbyUniqueId = id
+                })
+                .ToArray();
+            context.AddMemoryLobbies(connection.AccountServerId, memoryLobbyData);
 
             Dictionary<long, long> oldCafeDbIdToCafeId = new();
 
@@ -297,7 +303,10 @@ namespace Shittim.Commands
                 },
                 MemoryLobbyListResponse = new MemoryLobbyListResponse()
                 {
-                    MemoryLobbyDBs = context.GetAccountMemoryLobbies(account.ServerId).ToMapList(mapper),
+                    MemoryLobbyIds = context.GetAccountMemoryLobbies(account.ServerId)
+                        .Select(x => x.MemoryLobbyUniqueId)
+                        .Distinct()
+                        .ToList(),
                 },
                 CampaignListResponse = new CampaignListResponse()
                 {

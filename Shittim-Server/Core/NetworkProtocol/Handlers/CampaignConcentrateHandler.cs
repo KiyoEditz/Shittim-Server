@@ -98,7 +98,7 @@ public class CampaignConcentrateHandler : ProtocolHandlerBase
             GachaResultCharacters = new(),
             ItemDBs = new(),
             IdCardBackgroundDBs = new(),
-            MemoryLobbyDBs = new(),
+            MemoryLobbyIds = new(),
             ParcelForMission = new(),
             ParcelResultStepInfoList = new(),
             RemovedItemIds = new(),

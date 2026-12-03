@@ -30,6 +30,7 @@ namespace Schale.Data.ModelMapping
         public static MemoryLobbyDB? ToMap(this MemoryLobbyDBServer source, IMapper mapper) => source.MapInternalSingle<MemoryLobbyDBServer, MemoryLobbyDB>(mapper);
         public static MailDB? ToMap(this MailDBServer source, IMapper mapper) => source.MapInternalSingle<MailDBServer, MailDB>(mapper);
         public static EmblemDB? ToMap(this EmblemDBServer source, IMapper mapper) => source.MapInternalSingle<EmblemDBServer, EmblemDB>(mapper);
+        public static StudentFrameDB? ToMap(this StudentFrameDBServer source, IMapper mapper) => source.MapInternalSingle<StudentFrameDBServer, StudentFrameDB>(mapper);
         public static IdCardBackgroundDB? ToMap(this IdCardBackgroundDBServer source, IMapper mapper) => source.MapInternalSingle<IdCardBackgroundDBServer, IdCardBackgroundDB>(mapper);
         public static CostumeDB? ToMap(this CostumeDBServer source, IMapper mapper) => source.MapInternalSingle<CostumeDBServer, CostumeDB>(mapper);
         public static StickerDB? ToMap(this StickerDBServer source, IMapper mapper) => source.MapInternalSingle<StickerDBServer, StickerDB>(mapper);

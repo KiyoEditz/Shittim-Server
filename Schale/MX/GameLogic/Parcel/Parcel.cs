@@ -230,7 +230,7 @@ namespace Schale.MX.GameLogic.Parcel
         
         public Dictionary<long, IdCardBackgroundDB> IdCardBackgroundDBs { get; set; } = new();
         public Dictionary<long, ItemDB> ItemDBs { get; set; } = new();
-        public List<MemoryLobbyDB> MemoryLobbyDBs { get; set; } = new();
+        public List<long> MemoryLobbyIds { get; set; } = new();
         public long NewbieBoostAccountExp { get; set; }
         public List<ParcelInfo> ParcelForMission { get; set; } = new();
         public List<ParcelResultStepInfo> ParcelResultStepInfoList { get; set; } = new();
@@ -239,6 +239,7 @@ namespace Schale.MX.GameLogic.Parcel
         public List<long> RemovedItemIds { get; set; } = new();
         public Dictionary<long, int> SecretStoneCharacterIdAndCounts { get; set; } = new();
         public List<StickerDB> StickerDBs { get; set; } = new();
+        public List<StudentFrameDB> StudentFrameDBs { get; set; } = new();
         public List<CharacterDB> TSSCharacterDBs { get; set; } = new();
         public List<WeaponDB> WeaponDBs { get; set; } = new();
     }

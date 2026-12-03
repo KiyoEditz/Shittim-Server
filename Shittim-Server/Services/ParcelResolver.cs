@@ -35,6 +35,7 @@ public class ParcelResolver
     private List<FurnitureDBServer> _newFurnitures = new();
     private List<MemoryLobbyDBServer> _newMemoryLobbies = new();
     private List<EmblemDBServer> _newEmblems = new();
+    private List<StudentFrameDBServer> _newStudentFrames = new();
     private List<StickerDBServer> _newStickers = new();
 
     public ParcelResolver(
@@ -64,13 +65,14 @@ public class ParcelResolver
             GachaResultCharacters = new List<long>(),
             ItemDBs = new Dictionary<long, ItemDB>(),
             IdCardBackgroundDBs = new Dictionary<long, IdCardBackgroundDB>(),
-            MemoryLobbyDBs = new List<MemoryLobbyDB>(),
+            MemoryLobbyIds = new List<long>(),
             ParcelForMission = new List<ParcelInfo>(),
             ParcelResultStepInfoList = new List<ParcelResultStepInfo>(),
             RemovedItemIds = new List<long>(),
             RemovedEquipmentIds = new List<long>(),
             RemovedFurnitureIds = new List<long>(),
             StickerDBs = new List<StickerDB>(),
+            StudentFrameDBs = new List<StudentFrameDB>(),
             SecretStoneCharacterIdAndCounts = new Dictionary<long, int>(),
             TSSCharacterDBs = new List<CharacterDB>(),
             WeaponDBs = new List<WeaponDB>(),
@@ -445,6 +447,27 @@ public class ParcelResolver
         CreateParcelInfo(parcel);
     }
 
+    public async Task UpdateStudentFrame(ParcelResult parcel)
+    {
+        if (IsConsume) return;
+        var existingFrame = Context.StudentFrames.FirstOrDefault(x =>
+            x.AccountServerId == Account.ServerId &&
+            x.UniqueId == parcel.Id);
+
+        if (existingFrame != null) return;
+
+        var studentFrameDB = new StudentFrameDBServer()
+        {
+            AccountServerId = Account.ServerId,
+            UniqueId = parcel.Id,
+            ReceiveDate = Account.GameSettings.ServerDateTime()
+        };
+
+        Context.StudentFrames.Add(studentFrameDB);
+        _newStudentFrames.Add(studentFrameDB);
+        CreateParcelInfo(parcel);
+    }
+
     public async Task UpdateSticker(ParcelResult parcel)
     {
         if (IsConsume) return;
@@ -558,12 +581,18 @@ public class ParcelResolver
 
         foreach (var memoryLobby in _newMemoryLobbies)
         {
-            ParcelResult.MemoryLobbyDBs.Add(memoryLobby.ToMap(Mapper));
+            if (!ParcelResult.MemoryLobbyIds.Contains(memoryLobby.MemoryLobbyUniqueId))
+                ParcelResult.MemoryLobbyIds.Add(memoryLobby.MemoryLobbyUniqueId);
         }
 
         foreach (var emblem in _newEmblems)
         {
             ParcelResult.EmblemDBs.Add(emblem.ToMap(Mapper));
+        }
+
+        foreach (var studentFrame in _newStudentFrames)
+        {
+            ParcelResult.StudentFrameDBs.Add(studentFrame.ToMap(Mapper));
         }
 
         foreach (var sticker in _newStickers)
